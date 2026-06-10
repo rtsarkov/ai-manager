@@ -1,0 +1,15 @@
+{
+  "skills": [
+    {
+      "name": "go-testing",
+      "version": "1.0.0",
+      "path": "skills/go-testing",
+      "dependencies": ["laravel-review"]
+    },
+    {
+      "name": "laravel-review",
+      "version": "1.2.1",
+      "path": "skills/laravel-review"
+    }
+  ]
+}

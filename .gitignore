@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.my-ai/
+*.log
+.DS_Store

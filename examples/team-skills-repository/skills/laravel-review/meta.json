@@ -1,0 +1,7 @@
+{
+  "name": "laravel-review",
+  "version": "1.2.1",
+  "description": "Laravel review assistant",
+  "entry": "skill.md",
+  "tags": ["php", "laravel", "review"]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "go-testing",
+  "version": "1.1.0",
+  "description": "Go testing assistant",
+  "entry": "skill.md",
+  "tags": ["go", "testing"]
+}
