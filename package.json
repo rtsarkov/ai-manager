@@ -1,10 +1,10 @@
 {
-  "name": "ai-storage",
-  "version": "0.1.0",
+  "name": "@rtsarkov/ai-storage",
+  "version": "0.2.0",
   "description": "Team AI skills package manager CLI",
   "type": "module",
   "bin": {
-    "ai-storage": "./dist/index.js"
+    "ai-storage": "dist/index.js"
   },
   "main": "./dist/index.js",
   "exports": {

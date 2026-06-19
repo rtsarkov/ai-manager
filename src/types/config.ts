@@ -11,6 +11,7 @@ export interface GitHubArchiveProviderConfig {
   owner: string;
   repo: string;
   ref: string;
+  githubToken?: string;
   registryUrl?: string;
   archiveUrl?: string;
 }

@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+tests/
+.npm-cache/
 .my-ai/
 *.log
 .DS_Store

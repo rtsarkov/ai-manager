@@ -37,7 +37,13 @@ export class GitHubArchiveStorageProvider implements SkillsStorageProvider {
     });
 
     try {
-      const response = await fetch(registryUrl);
+      const response = await fetch(registryUrl, {
+        headers: this.buildHeaders({
+          accept: this.usesGitHubContentsApi()
+            ? 'application/vnd.github.object+json'
+            : 'application/json'
+        })
+      });
       if (!response.ok) {
         throw new SkillManagerError(
           'NETWORK_ERROR',
@@ -45,7 +51,7 @@ export class GitHubArchiveStorageProvider implements SkillsStorageProvider {
         );
       }
 
-      const payload: unknown = await response.json();
+      const payload = await this.readRegistryPayload(response);
       const registry = validateWithSchema(
         'registry',
         registrySchema,
@@ -116,21 +122,33 @@ export class GitHubArchiveStorageProvider implements SkillsStorageProvider {
   }
 
   private getRegistryUrl(): string {
-    return (
-      this.config.registryUrl ??
-      `https://raw.githubusercontent.com/${this.config.owner}/${this.config.repo}/${this.config.ref}/registry.json`
-    );
+    if (this.config.registryUrl) {
+      return this.config.registryUrl;
+    }
+
+    if (this.usesGitHubContentsApi()) {
+      return `https://api.github.com/repos/${this.config.owner}/${this.config.repo}/contents/registry.json?ref=${encodeURIComponent(this.config.ref)}`;
+    }
+
+    return `https://raw.githubusercontent.com/${this.config.owner}/${this.config.repo}/${this.config.ref}/registry.json`;
   }
 
   private getArchiveUrl(): string {
-    return (
-      this.config.archiveUrl ??
-      `https://github.com/${this.config.owner}/${this.config.repo}/archive/refs/heads/${this.config.ref}.zip`
-    );
+    if (this.config.archiveUrl) {
+      return this.config.archiveUrl;
+    }
+
+    if (this.config.githubToken) {
+      return `https://api.github.com/repos/${this.config.owner}/${this.config.repo}/zipball/${encodeURIComponent(this.config.ref)}`;
+    }
+
+    return `https://github.com/${this.config.owner}/${this.config.repo}/archive/refs/heads/${this.config.ref}.zip`;
   }
 
   private async downloadArchive(archiveUrl: string, archivePath: string): Promise<void> {
-    const response = await fetch(archiveUrl);
+    const response = await fetch(archiveUrl, {
+      headers: this.buildHeaders({ accept: 'application/octet-stream' })
+    });
     if (!response.ok || response.body === null) {
       throw new SkillManagerError(
         'NETWORK_ERROR',
@@ -140,6 +158,40 @@ export class GitHubArchiveStorageProvider implements SkillsStorageProvider {
 
     const buffer = Buffer.from(await response.arrayBuffer());
     await fs.writeFile(archivePath, buffer);
+  }
+
+  private usesGitHubContentsApi(): boolean {
+    return !this.config.registryUrl && Boolean(this.config.githubToken);
+  }
+
+  private buildHeaders(
+    extraHeaders: Record<string, string> = {}
+  ): Record<string, string> | undefined {
+    const headers: Record<string, string> = { ...extraHeaders };
+
+    if (this.config.githubToken) {
+      headers.authorization = `Bearer ${this.config.githubToken}`;
+      headers['x-github-api-version'] = '2022-11-28';
+    }
+
+    return Object.keys(headers).length > 0 ? headers : undefined;
+  }
+
+  private async readRegistryPayload(response: Response): Promise<unknown> {
+    if (!this.usesGitHubContentsApi()) {
+      return response.json();
+    }
+
+    const payload = (await response.json()) as { content?: string; encoding?: string };
+    if (payload.encoding !== 'base64' || typeof payload.content !== 'string') {
+      throw new SkillManagerError(
+        'NETWORK_ERROR',
+        'Failed to fetch registry: unexpected GitHub contents response'
+      );
+    }
+
+    const decoded = Buffer.from(payload.content, 'base64').toString('utf8');
+    return JSON.parse(decoded) as unknown;
   }
 }
 

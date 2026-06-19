@@ -96,6 +96,7 @@ function buildAppConfig(
 ): AppConfig {
   const owner = process.env.AI_STORAGE_GITHUB_OWNER;
   const repo = process.env.AI_STORAGE_GITHUB_REPO;
+  const githubToken = process.env.AI_STORAGE_GITHUB_TOKEN;
   const registryUrl = process.env.AI_STORAGE_REGISTRY_URL;
   const archiveUrl = process.env.AI_STORAGE_ARCHIVE_URL;
 
@@ -119,6 +120,7 @@ function buildAppConfig(
           owner: owner ?? 'custom',
           repo: repo ?? 'custom',
           ref: process.env.AI_STORAGE_GITHUB_REF ?? 'main',
+          githubToken,
           registryUrl,
           archiveUrl
         }

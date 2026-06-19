@@ -21,6 +21,7 @@ export default [
       globals: {
         Buffer: 'readonly',
         Console: 'readonly',
+        Response: 'readonly',
         console: 'readonly',
         fetch: 'readonly',
         process: 'readonly'

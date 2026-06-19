@@ -1,24 +1,97 @@
 # ai-storage
 
-`ai-storage` is a Node.js CLI package for managing team AI skills from a shared registry.
+Короткая инструкция по использованию CLI для установки и обновления командных AI skills из общего GitHub-репозитория.
 
-The npm package name is `ai-storage`; the installed CLI binary is `ai-storage`.
+Пакет: `@rtsarkov/ai-storage`  
+Команда после установки: `ai-storage`
 
-## Install
+## Установка
 
 ```bash
-npm install -g ai-storage
+npm install -g @rtsarkov/ai-storage
 ```
 
-For local development:
+Для локальной разработки в этом репозитории:
 
 ```bash
+cd app
 npm install
 npm run build
 node dist/index.js --help
 ```
 
-## Remote Repository Format
+## Настройка источника skills
+
+Минимальный вариант - указать GitHub-репозиторий, где лежит `registry.json`:
+
+```bash
+export AI_STORAGE_GITHUB_OWNER=your-org
+export AI_STORAGE_GITHUB_REPO=team-skills-repository
+export AI_STORAGE_GITHUB_REF=main
+```
+
+Для приватного GitHub-репозитория добавьте токен:
+
+```bash
+export AI_STORAGE_GITHUB_TOKEN=ghp_xxx
+```
+
+Можно указать прямые URL:
+
+```bash
+export AI_STORAGE_REGISTRY_URL=https://raw.githubusercontent.com/your-org/team-skills-repository/main/registry.json
+export AI_STORAGE_ARCHIVE_URL=https://github.com/your-org/team-skills-repository/archive/refs/heads/main.zip
+```
+
+Для публичных репозиториев CLI продолжает работать через обычные raw/archive URL. Если задан `AI_STORAGE_GITHUB_TOKEN`, `registry.json` и архив будут запрашиваться с авторизацией, поэтому можно работать и с приватными репозиториями.
+
+## Куда ставятся skills
+
+Команды, которые работают с локально установленными skills, используют папку `skills`.
+
+Если в текущей директории уже есть `./skills`, путь можно не указывать:
+
+```bash
+ai-storage install go-testing
+ai-storage sync
+ai-storage installed
+```
+
+Если рядом нет `./skills`, укажите путь явно:
+
+```bash
+ai-storage --path="./path_to_skills" install go-testing
+ai-storage --path="./path_to_skills" sync
+ai-storage --path="./path_to_skills" remove go-testing
+```
+
+`skills.lock.json` создаётся рядом с выбранной папкой `skills`:
+
+```text
+project/
+├── skills/
+└── skills.lock.json
+```
+
+## Основные команды
+
+```bash
+ai-storage list                         # список skills из удалённого registry.json
+ai-storage info go-testing              # информация о skill из удалённого источника
+ai-storage install go-testing           # установить skill
+ai-storage install go-testing php-review # установить несколько skills
+ai-storage installed                    # список локально установленных skills
+ai-storage update go-testing            # обновить один skill
+ai-storage update                       # обновить все установленные skills
+ai-storage sync                         # восстановить/сверить skills по skills.lock.json
+ai-storage remove go-testing            # удалить локальный skill
+```
+
+Важно: `list` показывает данные из удалённого `registry.json`, а не из локальных `meta.json`. Если список выглядит старым, проверьте branch/ref, URL registry и пересборку установленного CLI.
+
+`sync` - это не обычное обновление. Команда читает `skills.lock.json`, проверяет локальные папки и переустанавливает отсутствующие или повреждённые skills.
+
+## Формат репозитория skills
 
 ```text
 team-skills-repository/
@@ -26,14 +99,13 @@ team-skills-repository/
 └── skills/
     ├── go-testing/
     │   ├── skill.md
-    │   ├── meta.json
-    │   └── examples/
-    └── laravel-review/
+    │   └── meta.json
+    └── php-review/
         ├── skill.md
         └── meta.json
 ```
 
-`registry.json`:
+Пример `registry.json`:
 
 ```json
 {
@@ -42,23 +114,13 @@ team-skills-repository/
       "name": "go-testing",
       "version": "1.0.0",
       "path": "skills/go-testing",
-      "dependencies": ["laravel-review"]
-    },
-    {
-      "name": "laravel-review",
-      "version": "1.2.1",
-      "path": "skills/laravel-review"
+      "dependencies": ["php-review"]
     }
   ]
 }
 ```
 
-`dependencies` is optional. When `ai-storage install go-testing` is executed, every
-listed dependency is installed before `go-testing`. Dependencies are one-way:
-installing `laravel-review` does not install `go-testing` unless
-`laravel-review` declares it as its own dependency.
-
-`meta.json`:
+Пример `meta.json`:
 
 ```json
 {
@@ -70,95 +132,12 @@ installing `laravel-review` does not install `go-testing` unless
 }
 ```
 
-## Configuration
+`dependencies` необязательны. Если skill указывает зависимости, они будут установлены перед ним.
 
-Configure a public GitHub repository:
-
-```bash
-export AI_STORAGE_GITHUB_OWNER=your-org
-export AI_STORAGE_GITHUB_REPO=team-skills-repository
-export AI_STORAGE_GITHUB_REF=main
-```
-
-Or provide explicit URLs:
-
-```bash
-export AI_STORAGE_REGISTRY_URL=https://raw.githubusercontent.com/your-org/team-skills-repository/main/registry.json
-export AI_STORAGE_ARCHIVE_URL=https://github.com/your-org/team-skills-repository/archive/refs/heads/main.zip
-```
-
-The MVP uses GitHub raw/archive downloads. It does not use the GitHub contents tree API and does not support private repository authentication yet.
-
-## Commands
-
-```bash
-ai-storage list
-ai-storage installed
-ai-storage info go-testing
-ai-storage install go-testing
-ai-storage install go-testing laravel-review
-ai-storage update go-testing
-ai-storage update
-ai-storage sync
-ai-storage remove go-testing
-```
-
-Commands that read or change installed skills use a local `skills` directory.
-If the current directory contains `./skills`, it is used automatically:
-
-```bash
-ai-storage install go-testing
-```
-
-If the current directory does not contain `./skills`, pass the target skills
-directory explicitly:
-
-```bash
-ai-storage --path="./path_to_skills" install go-testing
-ai-storage --path="./path_to_skills" sync
-ai-storage --path="./path_to_skills" remove go-testing
-```
-
-Local state is stored next to the selected skills directory:
-
-```text
-project-or-scope/
-├── skills/
-└── skills.lock.json
-```
-
-## Logging
-
-Logs are written to stderr and are controlled by `LOG_LEVEL`:
-
-```bash
-LOG_LEVEL=debug ai-storage install go-testing
-LOG_LEVEL=warn ai-storage list
-```
-
-The global CLI flag `--verbose` enables debug logs for the current command:
+## Логи
 
 ```bash
 ai-storage --verbose install go-testing
+LOG_LEVEL=debug ai-storage install go-testing
+LOG_LEVEL=warn ai-storage list
 ```
-
-## Provider Extension
-
-CLI commands call services, and services call the `SkillsStorageProvider` interface:
-
-```ts
-export interface SkillsStorageProvider {
-  getRegistry(): Promise<Registry>;
-  downloadSkill(skillName: string, destination: string): Promise<void>;
-}
-```
-
-Future providers can support GitLab, S3, MinIO, or a custom registry server without changing the CLI command surface.
-
-## Future Work
-
-- Private GitHub repositories and auth tokens
-- GitLab, S3, MinIO, and registry server providers
-- Version pinning, for example `ai-storage install go-testing@1.2.0`
-- Rollback and changelog support
-- Search by tags
